@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- lembar dokumen -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,28h26l14,14v38a4,4 0,0 1,-4,4H34a4,4 0,0 1,-4,-4V32a4,4 0,0 1,4,-4z" />
+    <path
+        android:fillColor="#B3D4FF"
+        android:pathData="M60,28l14,14H64a4,4 0,0 1,-4,-4z" />
+    <!-- garis teks -->
+    <path
+        android:fillColor="#1A73E8"
+        android:pathData="M38,52h28v3H38zM38,60h28v3H38zM38,68h18v3H38z" />
+    <!-- garis pindai -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M26,48h56v3H26z" />
+</vector>
