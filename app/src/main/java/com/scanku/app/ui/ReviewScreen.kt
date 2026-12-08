@@ -49,6 +49,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,7 +76,7 @@ import androidx.navigation.NavHostController
 import com.scanku.app.data.Quad
 import com.scanku.app.data.ScanFilter
 import com.scanku.app.processing.BitmapUtils
-import com.scanku.app.processing.EdgeDetector
+import com.scanku.app.processing.DocumentDetector
 import com.scanku.app.processing.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -272,11 +275,13 @@ fun CropScreen(vm: MainViewModel, nav: NavHostController, index: Int) {
         bmp = withContext(Dispatchers.Default) { BitmapUtils.decodeFile(draft.path, 1600) }
     }
     var quad by remember { mutableStateOf(draft.params.quad.v) }
+    var activeIdx by remember { mutableIntStateOf(-1) }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     val b = bmp
     val rect = remember(boxSize, b) { if (b == null) Rect.Zero else fitRect(boxSize, b.width, b.height) }
 
     val primary = MaterialTheme.colorScheme.primary
+    val loupeImage = remember(b) { b?.asImageBitmap() }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF202124))) {
         TopAppBar(
@@ -329,9 +334,10 @@ fun CropScreen(vm: MainViewModel, nav: NavHostController, index: Int) {
                                     }
                                 }
                                 active = best
+                                activeIdx = best
                             },
-                            onDragEnd = { active = -1 },
-                            onDragCancel = { active = -1 },
+                            onDragEnd = { active = -1; activeIdx = -1 },
+                            onDragCancel = { active = -1; activeIdx = -1 },
                             onDrag = { change, amount ->
                                 if (active >= 0 && rect.width > 0f && rect.height > 0f) {
                                     change.consume()
@@ -366,6 +372,35 @@ fun CropScreen(vm: MainViewModel, nav: NavHostController, index: Int) {
                         drawCircle(Color.White, 12.dp.toPx(), it)
                         drawCircle(primary, 12.dp.toPx(), it, style = Stroke(width = 3.dp.toPx()))
                     }
+
+                    // Kaca pembesar: tampil saat sudut digeser agar penempatannya presisi.
+                    val ai = activeIdx
+                    if (ai in 0..3) {
+                        val img = loupeImage
+                        val r = 58.dp.toPx()
+                        val zoom = 3.5f
+                        val margin = 16.dp.toPx()
+                        val c = if (pts[ai].x < size.width / 2f) Offset(size.width - r - margin, r + margin)
+                        else Offset(r + margin, r + margin)
+                        val circle = Path().apply { addOval(Rect(c.x - r, c.y - r, c.x + r, c.y + r)) }
+                        drawCircle(Color.Black, r + 3.dp.toPx(), c)
+                        clipPath(circle) {
+                            drawRect(Color(0xFF303134), topLeft = Offset(c.x - r, c.y - r), size = Size(2 * r, 2 * r))
+                            if (img != null) {
+                                val sx = quad[2 * ai] * img.width
+                                val sy = quad[2 * ai + 1] * img.height
+                                val k2 = zoom * rect.width / img.width
+                                withTransform({
+                                    translate(c.x, c.y)
+                                    scale(k2, k2, Offset.Zero)
+                                    translate(-sx, -sy)
+                                }) { drawImage(img) }
+                            }
+                        }
+                        drawCircle(Color.White, r, c, style = Stroke(width = 2.dp.toPx()))
+                        drawLine(primary, Offset(c.x - r * 0.35f, c.y), Offset(c.x + r * 0.35f, c.y), 1.5.dp.toPx())
+                        drawLine(primary, Offset(c.x, c.y - r * 0.35f), Offset(c.x, c.y + r * 0.35f), 1.5.dp.toPx())
+                    }
                 }
             } else {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -380,7 +415,7 @@ fun CropScreen(vm: MainViewModel, nav: NavHostController, index: Int) {
             TextButton(onClick = {
                 val src = bmp ?: return@TextButton
                 scope.launch {
-                    val q = withContext(Dispatchers.Default) { EdgeDetector.detect(src) }
+                    val q = withContext(Dispatchers.Default) { DocumentDetector.detect(src) }
                     if (q != null) quad = q.v else ctx.toast("Tepi dokumen tidak terdeteksi")
                 }
             }) { Text("Deteksi otomatis") }

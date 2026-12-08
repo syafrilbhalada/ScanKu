@@ -18,7 +18,7 @@ import com.scanku.app.data.PageEntity
 import com.scanku.app.data.Quad
 import com.scanku.app.data.ScanFilter
 import com.scanku.app.processing.BitmapUtils
-import com.scanku.app.processing.EdgeDetector
+import com.scanku.app.processing.DocumentDetector
 import com.scanku.app.processing.IdCardComposer
 import com.scanku.app.processing.ImageProcessor
 import com.scanku.app.processing.PdfImporter
@@ -289,7 +289,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
             FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) }
         }
         val quad = if (s.autoCrop && session.docType != DocType.BOOK) {
-            withContext(Dispatchers.Default) { EdgeDetector.detect(bmp) }
+            withContext(Dispatchers.Default) { DocumentDetector.detect(bmp) }
         } else null
         val draft = Draft(
             id = session.nextId++,
